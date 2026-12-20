@@ -151,6 +151,13 @@ class VaultController extends ChangeNotifier {
     notifyListeners();
   }
 
+  @override
+  void dispose() {
+    _key?.fillRange(0, _key!.length, 0);
+    _key = null;
+    super.dispose();
+  }
+
   /// Saves one change at a time and only updates memory if the save worked.
   Future<void> _change(Vault Function(Vault) edit) {
     final result = _queue.then((_) async {
