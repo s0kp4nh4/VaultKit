@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
+import 'core/aes_gcm_cipher.dart';
+import 'core/key_deriver.dart';
 import 'core/secure_store.dart';
 import 'core/vault_repository.dart';
-import 'dev_stubs/dev_crypto.dart';
 import 'dev_stubs/dev_screens.dart';
 import 'state/biometric_service.dart';
 import 'state/settings_controller.dart';
@@ -21,8 +22,8 @@ Future<void> main() async {
   final vault = VaultController(
     VaultRepository(
       file: File('${dir.path}/vault.vkv'),
-      cipher: DevCipher(), // Replace with AesGcmCipher.
-      deriver: DevKeyDeriver(), // Replace with A's KeyDeriver.
+      cipher: AesGcmCipher(),
+      deriver: Pbkdf2KeyDeriver(),
       store: store,
     ),
     store,

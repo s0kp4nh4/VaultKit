@@ -15,13 +15,21 @@ abstract class KeyDeriver {
 }
 
 class InvalidPasswordException implements Exception {
+  const InvalidPasswordException([this.message = 'Wrong master password.']);
+
+  final String message;
+
   @override
-  String toString() => 'Wrong master password.';
+  String toString() => message;
 }
 
 class TamperedDataException implements Exception {
+  const TamperedDataException([this.message = 'The data was modified or damaged.']);
+
+  final String message;
+
   @override
-  String toString() => 'The data was modified or damaged.';
+  String toString() => message;
 }
 
 class VaultMissingException implements Exception {
