@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/models.dart';
@@ -189,8 +189,7 @@ class _AddEditEntryScreenState extends State<AddEditEntryScreen> {
                           [strength.index],
                     ),
                     const SizedBox(height: 4),
-                    Text(['Weak', 'Medium', 'Strong'][strength.index] +
-                        ' password'),
+                    Text('${['Weak', 'Medium', 'Strong'][strength.index]} password'),
                   ],
                   Align(
                     alignment: Alignment.centerLeft,

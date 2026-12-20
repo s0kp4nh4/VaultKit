@@ -1,7 +1,7 @@
 // Member B's test entry point: flutter run -t lib/main_member_b.dart
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -85,7 +85,7 @@ class _AppState extends State<App> {
           child: child!,
         ),
         home: Consumer<VaultController>(
-          builder: (_, vault, __) => vault.status == VaultStatus.unlocked
+          builder: (_, vault, _) => vault.status == VaultStatus.unlocked
               ? DevHome(
                   onDarkTheme: (dark) => setState(() =>
                       _theme = dark ? ThemeMode.dark : ThemeMode.light))

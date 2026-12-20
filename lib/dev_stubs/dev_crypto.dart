@@ -1,7 +1,6 @@
 // TEMPORARY: replace with Member A's code. THIS IS NOT REAL ENCRYPTION.
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
