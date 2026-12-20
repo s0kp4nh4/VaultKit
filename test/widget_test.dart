@@ -1,30 +1,85 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:vaultkit/main.dart';
+import 'package:vaultkit/ui/entry/password_generator_sheet.dart';
+import 'package:vaultkit/ui/splash/splash_screen.dart';
+import 'package:vaultkit/ui/widgets/password_strength.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('splash shows the brand and the private by design footer',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SplashScreen()));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Vaultkit'), findsOneWidget);
+    expect(find.text('PRIVATE BY DESIGN'), findsOneWidget);
+    expect(find.byIcon(Icons.shield), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('strength bar labels a strong password', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: StrengthBar(password: 'Correct-Horse-9!')),
+    ));
+
+    expect(find.text('Strong password'), findsOneWidget);
+  });
+
+  testWidgets('password generator sheet generates and returns a password',
+      (tester) async {
+    String? chosen;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: FilledButton(
+              onPressed: () async {
+                chosen = await showPasswordGeneratorSheet(context);
+              },
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Password generator'), findsOneWidget);
+    expect(find.text('16 characters'), findsOneWidget);
+    final first =
+        tester.widget<SelectableText>(find.byType(SelectableText)).data;
+    expect(first, hasLength(16));
+
+    await tester.tap(find.text('Generate'));
     await tester.pump();
+    final second =
+        tester.widget<SelectableText>(find.byType(SelectableText)).data;
+    expect(second, hasLength(16));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await tester.tap(find.text('Use password'));
+    await tester.pumpAndSettle();
+    expect(chosen, isNotNull);
+    expect(chosen, hasLength(16));
+  });
+
+  testWidgets('password generator disables actions with no character types',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: PasswordGeneratorSheet()),
+    ));
+
+    for (final label in ['Uppercase', 'Lowercase', 'Digits', 'Symbols']) {
+      await tester.tap(find.text(label));
+      await tester.pump();
+    }
+    expect(find.text('Select at least one character type.'), findsOneWidget);
+
+    final generate = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Generate'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(generate.onPressed, isNull);
   });
 }

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/models.dart';
 import '../../core/password_generator.dart';
 import '../../state/vault_controller.dart';
+import '../entry/password_generator_sheet.dart';
 
 /// Figma 06 (add) and 06b (edit). Pass [entry] to edit.
 class AddEditEntryScreen extends StatefulWidget {
@@ -46,7 +47,7 @@ class _AddEditEntryScreenState extends State<AddEditEntryScreen> {
   Future<void> _generate() async {
     final value = widget.onGenerate != null
         ? await widget.onGenerate!(context)
-        : PasswordGenerator().generate();
+        : await showPasswordGeneratorSheet(context);
     if (value == null || !mounted) return;
     _password.text = value;
     _changed(value);

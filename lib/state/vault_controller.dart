@@ -36,6 +36,14 @@ class VaultController extends ChangeNotifier {
   int get totalCount => _vault.entries.length;
   bool get favoritesOnly => _favoritesOnly;
 
+  /// Finds an entry by id regardless of the active search or filter.
+  Entry? findEntry(String id) {
+    for (final entry in _vault.entries) {
+      if (entry.id == id) return entry;
+    }
+    return null;
+  }
+
   Future<void> init() async {
     final exists = await _repo.exists();
     biometricEnabled = exists && await _store.read(_bioKey) != null;
