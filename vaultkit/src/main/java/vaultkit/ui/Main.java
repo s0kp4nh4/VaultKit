@@ -69,6 +69,8 @@ public final class Main {
             throw e;
         } catch (VaultkitException e) {
             t.println("ERROR: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            t.println("ERROR: " + e.getMessage());
         } catch (IOException e) {
             t.println("I/O error: " + e.getMessage());
         } catch (Exception e) {
@@ -130,9 +132,12 @@ public final class Main {
                     String title = t.ask("Title: ");
                     String user = t.ask("Username: ");
                     char[] password = t.askPassword("Password: ");
-                    String url = t.ask("URL (optional): ");
-                    addAndSave(repo, vault, master[0], new LoginEntry(title, user, password, url));
-                    Arrays.fill(password, '\0');
+                    try {
+                        String url = t.ask("URL (optional): ");
+                        addAndSave(repo, vault, master[0], new LoginEntry(title, user, password, url));
+                    } finally {
+                        Arrays.fill(password, '\0');
+                    }
                 }
                 case "3" -> addAndSave(repo, vault, master[0],
                         new SecureNote(t.ask("Title: "), t.ask("Note: ")));
@@ -177,6 +182,7 @@ public final class Main {
         try {
             vault.add(item);
         } catch (IllegalArgumentException e) {
+            item.wipe();
             t.println("Not saved: " + e.getMessage());
             return;
         }
@@ -237,10 +243,11 @@ public final class Main {
             }
             case "2" -> {
                 Path in = path(t.ask("Encrypted file: "));
-                String name = in.getFileName().toString();
-                Path fallback = name.endsWith(".vkenc")
-                        ? in.resolveSibling(name.substring(0, name.length() - ".vkenc".length()))
-                        : in.resolveSibling(name + ".decrypted");
+                String name = in.getFileName() == null ? "" : in.getFileName().toString();
+                String base = name.endsWith(".vkenc")
+                        ? name.substring(0, name.length() - ".vkenc".length())
+                        : name + ".decrypted";
+                Path fallback = in.resolveSibling(base.isEmpty() ? "decrypted" : base);
                 String answer = t.ask("Restore to [" + fallback + "]: ");
                 Path out = answer.isEmpty() ? fallback : path(answer);
                 if (!confirmOverwrite(out)) {
@@ -353,6 +360,9 @@ public final class Main {
         String cleaned = text.trim();
         if (cleaned.length() >= 2 && cleaned.startsWith("\"") && cleaned.endsWith("\"")) {
             cleaned = cleaned.substring(1, cleaned.length() - 1);
+        }
+        if (cleaned.isEmpty()) {
+            throw new IllegalArgumentException("No path given");
         }
         return Path.of(cleaned);
     }

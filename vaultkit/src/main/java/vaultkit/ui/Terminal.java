@@ -9,6 +9,7 @@ import java.io.InputStreamReader;
 final class Terminal {
     /** Thrown when standard input is closed (Ctrl+D / Ctrl+Z, or the end of piped input). */
     static final class EndOfInput extends RuntimeException {
+        private static final long serialVersionUID = 1L;
     }
 
     private final Console console = System.console();

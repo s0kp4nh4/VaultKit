@@ -252,6 +252,17 @@ public final class SelfTest {
                         && Files.readString(restored.resolve("sub/deeper/c.txt")).equals("gamma"));
         check("folder: empty directory restored", Files.isDirectory(restored.resolve("empty")));
 
+        Files.writeString(restored.resolve("sub/keep.txt"), "keep");
+        new FileDecryptor().decrypt(encrypted, restored, PW);
+        check("folder: restoring over an existing folder merges without losing other files",
+                Files.readString(restored.resolve("sub/keep.txt")).equals("keep")
+                        && Files.readString(restored.resolve("a.txt")).equals("alpha"));
+        boolean stagingLeft = false;
+        try (Stream<Path> list = Files.list(dir)) {
+            stagingLeft = list.anyMatch(p -> p.getFileName().toString().startsWith(".vaultkit-unzip-"));
+        }
+        check("folder: no staging folder left behind", !stagingLeft);
+
         Path evil = dir.resolve("evil.zip");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(evil))) {
             zip.putNextEntry(new ZipEntry("../escaped.txt"));

@@ -21,6 +21,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.stream.Stream;
 
 /**
  * Reverses {@link FileEncryptor}. Every chunk is authenticated before any of its bytes are written, the
@@ -98,13 +100,57 @@ public final class FileDecryptor {
                     hex = readChunks(in, out, cipher, chunkSize, total);
                 }
                 if (folder) {
-                    FolderZipper.unzip(part, output);
+                    extractFolder(part, output);
                 } else {
                     Files.move(part, output, StandardCopyOption.REPLACE_EXISTING);
                 }
                 return new DecryptResult(output, folder, hex);
             } finally {
                 Files.deleteIfExists(part);   // no-op after a successful move
+            }
+        }
+    }
+
+    /** Unzips into a staging folder first, so a damaged archive never leaves half a folder behind. */
+    private static void extractFolder(Path zipPart, Path output) throws IOException {
+        Path target = output.toAbsolutePath().normalize();
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Path staged = Files.createTempDirectory(parent, ".vaultkit-unzip-");
+        try {
+            FolderZipper.unzip(zipPart, staged);
+            if (!Files.exists(target)) {
+                Files.move(staged, target);
+                return;
+            }
+            try (Stream<Path> walk = Files.walk(staged)) {
+                for (Path source : walk.sorted().toList()) {
+                    if (source.equals(staged)) {
+                        continue;
+                    }
+                    Path destination = target.resolve(staged.relativize(source).toString());
+                    if (Files.isDirectory(source)) {
+                        Files.createDirectories(destination);
+                    } else {
+                        Files.createDirectories(destination.getParent());
+                        Files.move(source, destination, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
+        } finally {
+            deleteRecursively(staged);
+        }
+    }
+
+    private static void deleteRecursively(Path dir) throws IOException {
+        if (!Files.exists(dir)) {
+            return;
+        }
+        try (Stream<Path> walk = Files.walk(dir)) {
+            for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
             }
         }
     }
