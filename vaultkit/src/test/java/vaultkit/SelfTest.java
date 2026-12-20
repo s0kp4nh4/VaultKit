@@ -15,8 +15,13 @@ import vaultkit.file.FileDecryptor;
 import vaultkit.file.FileEncryptor;
 import vaultkit.file.FolderZipper;
 import vaultkit.file.ProgressListener;
+import vaultkit.generator.PassphraseStrategy;
+import vaultkit.generator.PasswordGenerator;
+import vaultkit.generator.RandomPasswordStrategy;
+import vaultkit.service.VaultService;
 import vaultkit.storage.EncryptedFileVaultRepository;
 import vaultkit.storage.VaultRepository;
+import vaultkit.util.DataDirectory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -75,6 +80,9 @@ public final class SelfTest {
             attackTests(dir);
             folderTests(dir);
             vaultTests(dir);
+            dataDirectoryTests(dir);
+            generatorTests();
+            serviceTests(dir);
         } finally {
             deleteRecursively(dir);
         }
@@ -329,6 +337,142 @@ public final class SelfTest {
         repo.save(loaded, fresh);
         check("change master password: new one works", repo.load(fresh).size() == 3);
         expect("change master password: old one fails", InvalidMasterPasswordException.class, () -> repo.load(PW));
+    }
+
+    private static void dataDirectoryTests(Path dir) throws Exception {
+        System.out.println("Data directory");
+        DataDirectory data = new DataDirectory(dir.resolve("home"));
+        check("data dir: root is absolute", data.root().isAbsolute());
+        check("data dir: vault file lives inside the root",
+                data.vaultFile().equals(data.root().resolve("vault.vkv")));
+        check("data dir: nothing is created until asked", !Files.exists(data.root()));
+        check("data dir: ensureExists creates the folder", Files.isDirectory(data.ensureExists()));
+        check("data dir: default location is ~/.vaultkit",
+                DataDirectory.defaultLocation().root().getFileName().toString().equals(".vaultkit"));
+    }
+
+    private static void generatorTests() {
+        System.out.println("Password generator");
+        PasswordGenerator random = new PasswordGenerator(new RandomPasswordStrategy());
+        String a = random.generate();
+        String b = random.generate();
+        check("random: default length is 20", a.length() == 20);
+        check("random: includes lowercase, uppercase, digit and symbol",
+                a.chars().anyMatch(Character::isLowerCase)
+                        && a.chars().anyMatch(Character::isUpperCase)
+                        && a.chars().anyMatch(Character::isDigit)
+                        && a.chars().anyMatch(c -> RandomPasswordStrategy.SYMBOLS.indexOf(c) >= 0));
+        check("random: two calls differ", !a.equals(b));
+
+        String digits = new PasswordGenerator(new RandomPasswordStrategy(12, false, false, true, false)).generate();
+        check("random: honours the requested classes",
+                digits.length() == 12 && digits.chars().allMatch(Character::isDigit));
+
+        expect("random: no character classes is rejected", IllegalArgumentException.class,
+                () -> new RandomPasswordStrategy(20, false, false, false, false));
+        expect("random: length below the class count is rejected", IllegalArgumentException.class,
+                () -> new RandomPasswordStrategy(3, true, true, true, true));
+
+        String phrase = new PasswordGenerator(new PassphraseStrategy()).generate();
+        check("passphrase: five words joined with '-'", phrase.split("-").length == 5);
+        check("passphrase: lowercase words only", phrase.matches("[a-z]+(-[a-z]+){4}"));
+        check("passphrase: two calls differ", !phrase.equals(new PassphraseStrategy().generate()));
+
+        String custom = new PasswordGenerator(new PassphraseStrategy(3, "_")).generate();
+        check("passphrase: custom word count and separator", custom.split("_").length == 3);
+
+        expect("passphrase: one word is rejected", IllegalArgumentException.class,
+                () -> new PassphraseStrategy(1, "-"));
+        expect("passphrase: blank separator is rejected", IllegalArgumentException.class,
+                () -> new PassphraseStrategy(4, " "));
+
+        check("static helpers work",
+                PasswordGenerator.randomPassword().length() == 20
+                        && PasswordGenerator.passphrase().split("-").length == 5);
+    }
+
+    private static void serviceTests(Path dir) throws Exception {
+        System.out.println("Vault service");
+        Path file = dir.resolve("service.vkv");
+        VaultService service = new VaultService(new EncryptedFileVaultRepository(file));
+        check("service: no vault yet", !service.exists() && !service.isOpen());
+        expect("service: items while locked", IllegalStateException.class, service::items);
+
+        service.create(PW.clone());
+        check("service: create leaves an empty open vault",
+                service.exists() && service.isOpen() && service.size() == 0);
+
+        LoginEntry login = new LoginEntry("Mail", "alice", "s3cret-PW!".toCharArray(), "");
+        service.add(login);
+        check("service: add saves and keeps the item", service.size() == 1 && service.items().get(0) == login);
+        expect("service: invalid item is rejected", IllegalArgumentException.class,
+                () -> service.add(new SecureNote(" ", "text")));
+        check("service: rejected item is not kept", service.size() == 1);
+        check("service: search goes through the service", service.search("mai").size() == 1);
+
+        service.save();
+        service.close();
+        check("service: close locks", !service.isOpen());
+        expect("service: use after close", IllegalStateException.class, service::items);
+
+        VaultService again = new VaultService(new EncryptedFileVaultRepository(file));
+        expect("service: wrong password", InvalidMasterPasswordException.class, () -> again.unlock(BAD.clone()));
+        check("service: wrong password keeps it locked", !again.isOpen());
+
+        again.unlock(PW.clone());
+        check("service: unlock loads the items", again.size() == 1);
+
+        char[] fresh = "Another-Strong-Pass-7".toCharArray();
+        again.changeMasterPassword(fresh);
+        again.close();
+
+        VaultService changed = new VaultService(new EncryptedFileVaultRepository(file));
+        changed.unlock(fresh.clone());
+        check("service: new master password works", changed.size() == 1);
+        check("service: remove succeeds", changed.remove(0));
+        check("service: remove deletes the item", changed.size() == 0);
+        check("service: removed item was wiped", allZero(login.getPassword()));
+        changed.close();
+
+        expect("service: old master password fails", InvalidMasterPasswordException.class,
+                () -> new VaultService(new EncryptedFileVaultRepository(file)).unlock(PW.clone()));
+
+        VaultService existing = new VaultService(new EncryptedFileVaultRepository(file));
+        expect("service: create refuses to overwrite", IllegalStateException.class,
+                () -> existing.create(PW.clone()));
+
+        VaultRepository failing = new VaultRepository() {
+            @Override
+            public boolean exists() {
+                return true;
+            }
+
+            @Override
+            public void save(Vault vault, char[] masterPassword) throws IOException {
+                throw new IOException("disk full");
+            }
+
+            @Override
+            public Vault load(char[] masterPassword) {
+                return new Vault();
+            }
+        };
+        VaultService broken = new VaultService(failing);
+        broken.unlock(PW.clone());
+        expect("service: a failed save is reported", IOException.class,
+                () -> broken.add(new SecureNote("Note", "text")));
+        check("service: a failed save is rolled back", broken.size() == 0);
+        check("service: remove out of range returns false", !broken.remove(5));
+        broken.close();
+    }
+
+    private static boolean allZero(char[] chars) {
+        for (char c : chars) {
+            if (c != '\0') {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static void deleteRecursively(Path dir) throws IOException {

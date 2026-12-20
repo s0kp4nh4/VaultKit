@@ -5,15 +5,18 @@ import vaultkit.crypto.TextCipher;
 import vaultkit.domain.CardEntry;
 import vaultkit.domain.LoginEntry;
 import vaultkit.domain.SecureNote;
-import vaultkit.domain.Vault;
 import vaultkit.domain.VaultItem;
 import vaultkit.exception.InvalidMasterPasswordException;
 import vaultkit.exception.VaultkitException;
 import vaultkit.file.DecryptResult;
 import vaultkit.file.FileDecryptor;
 import vaultkit.file.FileEncryptor;
+import vaultkit.generator.PasswordGenerator;
+import vaultkit.generator.PassphraseStrategy;
+import vaultkit.generator.RandomPasswordStrategy;
+import vaultkit.service.VaultService;
 import vaultkit.storage.EncryptedFileVaultRepository;
-import vaultkit.storage.VaultRepository;
+import vaultkit.util.DataDirectory;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -21,22 +24,22 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
-/** Terminal menu: password vault, file locker, and text encryption. */
+/** Terminal menu: password vault, file locker, text encryption and password generator. */
 public final class Main {
     private static final int MIN_PASSWORD_LENGTH = 12;
 
     private final Terminal t = new Terminal();
-    private final Path home;
+    private final DataDirectory data;
 
-    private Main(Path home) {
-        this.home = home;
+    private Main(DataDirectory data) {
+        this.data = data;
     }
 
     /** Optional argument: the folder where the vault is stored (default: ~/.vaultkit). */
     public static void main(String[] args) {
-        Path home = args.length > 0 ? Path.of(args[0]) : Path.of(System.getProperty("user.home"), ".vaultkit");
+        DataDirectory data = args.length > 0 ? new DataDirectory(Path.of(args[0])) : DataDirectory.defaultLocation();
         try {
-            new Main(home).run();
+            new Main(data).run();
         } catch (Terminal.EndOfInput e) {
             System.out.println();
         }
@@ -49,15 +52,16 @@ public final class Main {
     private void run() {
         t.println("=== Vaultkit: password vault & file locker ===");
         while (true) {
-            t.println("\n1) Password vault\n2) File locker\n3) Text encrypt / decrypt\n0) Exit");
+            t.println("\n1) Password vault\n2) File locker\n3) Text encrypt / decrypt\n4) Generate a password\n0) Exit");
             switch (t.ask("> ")) {
                 case "1" -> guarded(this::vaultMenu);
                 case "2" -> guarded(this::lockerMenu);
                 case "3" -> guarded(this::textMenu);
+                case "4" -> guarded(this::generatorMenu);
                 case "0" -> {
                     return;
                 }
-                default -> t.println("Please choose 0-3.");
+                default -> t.println("Please choose 0-4.");
             }
         }
     }
@@ -81,92 +85,88 @@ public final class Main {
     // ------------------------------------------------------------------ vault
 
     private void vaultMenu() throws Exception {
-        VaultRepository repo = new EncryptedFileVaultRepository(home.resolve("vault.vkv"));
-        char[][] master = new char[1][];
-        Vault vault = null;
+        VaultService service = new VaultService(new EncryptedFileVaultRepository(data.vaultFile()));
         try {
-            if (!repo.exists()) {
-                t.println("No vault found. Creating one in " + home);
-                master[0] = askNewPassword("Choose a master password");
-                if (master[0] == null) {
+            if (!service.exists()) {
+                t.println("No vault found. Creating one in " + data.root());
+                char[] master = askNewPassword("Choose a master password");
+                if (master == null) {
                     return;
                 }
-                vault = new Vault();
-                repo.save(vault, master[0]);
+                try {
+                    service.create(master);
+                } finally {
+                    Arrays.fill(master, '\0');
+                }
                 t.println("Vault created.");
             } else {
-                for (int attempt = 1; attempt <= 3 && vault == null; attempt++) {
+                for (int attempt = 1; attempt <= 3 && !service.isOpen(); attempt++) {
                     char[] password = t.askPassword("Master password: ");
                     try {
-                        vault = repo.load(password);
-                        master[0] = password;
+                        service.unlock(password);
                     } catch (InvalidMasterPasswordException e) {
-                        Arrays.fill(password, '\0');
                         t.println(e.getMessage());
+                    } finally {
+                        Arrays.fill(password, '\0');
                     }
                 }
-                if (vault == null) {
+                if (!service.isOpen()) {
                     t.println("Too many failed attempts.");
                     return;
                 }
             }
-            vaultLoop(repo, vault, master);
+            vaultLoop(service);
         } finally {
-            if (vault != null) {
-                vault.wipe();
-            }
-            if (master[0] != null) {
-                Arrays.fill(master[0], '\0');
-            }
+            service.close();
         }
     }
 
-    private void vaultLoop(VaultRepository repo, Vault vault, char[][] master) throws Exception {
+    private void vaultLoop(VaultService service) throws Exception {
         while (true) {
-            t.println("\n-- Vault: " + vault.size() + " item(s) --");
+            t.println("\n-- Vault: " + service.size() + " item(s) --");
             t.println("1) List   2) Add login   3) Add note   4) Add card (test data only)\n"
                     + "5) Search 6) Reveal item 7) Delete item 8) Change master password   0) Lock");
             switch (t.ask("vault> ")) {
-                case "1" -> printItems(vault.items());
+                case "1" -> printItems(service.items());
                 case "2" -> {
                     String title = t.ask("Title: ");
                     String user = t.ask("Username: ");
                     char[] password = t.askPassword("Password: ");
                     try {
                         String url = t.ask("URL (optional): ");
-                        addAndSave(repo, vault, master[0], new LoginEntry(title, user, password, url));
+                        addAndSave(service, new LoginEntry(title, user, password, url));
                     } finally {
                         Arrays.fill(password, '\0');
                     }
                 }
-                case "3" -> addAndSave(repo, vault, master[0],
-                        new SecureNote(t.ask("Title: "), t.ask("Note: ")));
-                case "4" -> addAndSave(repo, vault, master[0],
-                        new CardEntry(t.ask("Title: "), t.ask("Card holder: "), t.ask("Card number: "),
-                                t.ask("Expiry (MM/YY): "), t.ask("CVV: ")));
-                case "5" -> printItems(vault.search(t.ask("Search title: ")));
+                case "3" -> addAndSave(service, new SecureNote(t.ask("Title: "), t.ask("Note: ")));
+                case "4" -> addAndSave(service, new CardEntry(t.ask("Title: "), t.ask("Card holder: "),
+                        t.ask("Card number: "), t.ask("Expiry (MM/YY): "), t.ask("CVV: ")));
+                case "5" -> printItems(service.search(t.ask("Search title: ")));
                 case "6" -> {
-                    int index = pick(vault, "Item number to reveal: ");
+                    int index = pick(service.items(), "Item number to reveal: ");
                     if (index >= 0) {
-                        t.println(vault.items().get(index).details());
+                        t.println(service.items().get(index).details());
                     }
                 }
                 case "7" -> {
-                    int index = pick(vault, "Item number to delete: ");
-                    if (index >= 0 && t.ask("Delete '" + vault.items().get(index).getTitle() + "'? (y/N) ")
+                    List<VaultItem> items = service.items();
+                    int index = pick(items, "Item number to delete: ");
+                    if (index >= 0 && t.ask("Delete '" + items.get(index).getTitle() + "'? (y/N) ")
                             .equalsIgnoreCase("y")) {
-                        vault.remove(index).wipe();
-                        repo.save(vault, master[0]);
+                        service.remove(index);
                         t.println("Deleted.");
                     }
                 }
                 case "8" -> {
                     char[] fresh = askNewPassword("Choose a new master password");
                     if (fresh != null) {
-                        repo.save(vault, fresh);
-                        Arrays.fill(master[0], '\0');
-                        master[0] = fresh;
-                        t.println("Master password changed.");
+                        try {
+                            service.changeMasterPassword(fresh);
+                            t.println("Master password changed.");
+                        } finally {
+                            Arrays.fill(fresh, '\0');
+                        }
                     }
                 }
                 case "0" -> {
@@ -178,15 +178,17 @@ public final class Main {
         }
     }
 
-    private void addAndSave(VaultRepository repo, Vault vault, char[] master, VaultItem item) throws IOException {
+    private void addAndSave(VaultService service, VaultItem item) throws IOException {
         try {
-            vault.add(item);
+            service.add(item);
         } catch (IllegalArgumentException e) {
             item.wipe();
             t.println("Not saved: " + e.getMessage());
             return;
+        } catch (IOException e) {
+            item.wipe();
+            throw e;
         }
-        repo.save(vault, master);
         t.println("Saved.");
     }
 
@@ -200,15 +202,15 @@ public final class Main {
         }
     }
 
-    /** @return a zero-based index into the full vault list, or -1 if the input was not valid */
-    private int pick(Vault vault, String prompt) {
-        printItems(vault.items());
-        if (vault.size() == 0) {
+    /** @return a zero-based index into the given list, or -1 if the input was not valid */
+    private int pick(List<VaultItem> items, String prompt) {
+        printItems(items);
+        if (items.isEmpty()) {
             return -1;
         }
         try {
             int number = Integer.parseInt(t.ask(prompt));
-            if (number >= 1 && number <= vault.size()) {
+            if (number >= 1 && number <= items.size()) {
                 return number - 1;
             }
         } catch (NumberFormatException ignored) {
@@ -296,6 +298,19 @@ public final class Main {
                     Arrays.fill(password, '\0');
                 }
             }
+            case "0" -> {
+            }
+            default -> t.println("Please choose 0-2.");
+        }
+    }
+
+    // -------------------------------------------------------------- generator
+
+    private void generatorMenu() {
+        t.println("\n1) Random password (20 characters, all types)\n2) Passphrase (5 words)\n0) Back");
+        switch (t.ask("generate> ")) {
+            case "1" -> t.println("Password: " + new PasswordGenerator(new RandomPasswordStrategy()).generate());
+            case "2" -> t.println("Passphrase: " + new PasswordGenerator(new PassphraseStrategy()).generate());
             case "0" -> {
             }
             default -> t.println("Please choose 0-2.");
