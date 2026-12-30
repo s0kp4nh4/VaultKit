@@ -1,10 +1,14 @@
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/vault_controller.dart';
+import '../widgets/help_dialog.dart';
 import '../widgets/password_field.dart';
 import '../widgets/password_strength.dart';
-import '../widgets/security_note.dart';
+import '../widgets/vault_icon_button.dart';
+import '../widgets/vault_layout.dart';
+import '../widgets/vault_top_bar.dart';
 
 /// Figma 02: choose and confirm the master password (task 5.4).
 class CreateVaultScreen extends StatefulWidget {
@@ -57,87 +61,98 @@ class _CreateVaultScreenState extends State<CreateVaultScreen> {
     }
   }
 
+  void _clearError(String _) {
+    if (_error != null) setState(() => _error = null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final password = _password.text;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create vault')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            Center(
-              child: Container(
-                width: 72,
-                height: 72,
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.shield,
-                    size: 38, color: scheme.onPrimaryContainer),
+    return VaultScaffold(
+      topBar: VaultTopBar(
+        title: 'Create vault',
+        onBack: () => Navigator.of(context).maybePop(),
+        actions: [
+          VaultIconButton(
+            icon: Symbols.help_rounded,
+            tooltip: 'Master password help',
+            onPressed: () => showVaultHelpDialog(context),
+          ),
+        ],
+      ),
+      body: VaultScrollBody(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 64,
+              height: 64,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                Symbols.shield_lock_rounded,
+                size: 32,
+                color: scheme.primary,
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'A key only you hold',
-              textAlign: TextAlign.center,
-              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
-            ),
+          ),
+          const SizedBox(height: 20),
+          Text('A key only you hold', style: text.titleLarge),
+          const SizedBox(height: 8),
+          Text(
+            'Choose a strong master password to protect your vault.',
+            style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 20),
+          PasswordField(
+            controller: _password,
+            label: 'Master password',
+            textInputAction: TextInputAction.next,
+            onChanged: (value) {
+              _clearError(value);
+              setState(() {});
+            },
+          ),
+          if (password.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(
-              'Choose a strong master password to protect your vault.',
-              textAlign: TextAlign.center,
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 24),
-            PasswordField(
-              controller: _password,
-              label: 'Master password',
-              textInputAction: TextInputAction.next,
-              onChanged: (_) => setState(() {
-                if (_error != null) _error = null;
-              }),
-            ),
-            const SizedBox(height: 12),
             StrengthBar(password: password),
-            const SizedBox(height: 16),
-            PasswordField(
-              controller: _confirm,
-              label: 'Confirm master password',
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              onChanged: (_) => setState(() {
-                if (_error != null) _error = null;
-              }),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: text.bodyMedium?.copyWith(color: scheme.error),
-              ),
-            ],
-            const SizedBox(height: 20),
-            FilledButton(
+          ],
+          const SizedBox(height: 20),
+          PasswordField(
+            controller: _confirm,
+            label: 'Confirm master password',
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            onChanged: _clearError,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(_error!, style: text.bodySmall?.copyWith(color: scheme.error)),
+          ],
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 48,
+            child: FilledButton(
               onPressed: _busy ? null : _submit,
               child: _busy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: scheme.onPrimary,
+                      ),
                     )
                   : const Text('Create vault'),
             ),
-            const SizedBox(height: 20),
-            const SecurityNote(
-              'Vaultkit cannot recover your master password. Keep it somewhere safe.',
-              icon: Icons.lock_outline,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

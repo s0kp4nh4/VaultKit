@@ -1,3 +1,4 @@
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Route placeholder for Member A's Files feature (week 6).
@@ -15,7 +16,7 @@ class FilesPlaceholder extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.folder_outlined, size: 56, color: scheme.primary),
+              Icon(Symbols.folder_rounded, size: 56, color: scheme.primary),
               const SizedBox(height: 12),
               Text(
                 'File encryption',
@@ -25,9 +26,7 @@ class FilesPlaceholder extends StatelessWidget {
               Text(
                 'Encrypt and decrypt files and folders here soon.',
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
+                style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ],

@@ -1,3 +1,4 @@
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/exceptions.dart';
@@ -22,34 +23,41 @@ String friendlyError(Object error) {
   return 'Something went wrong. Please try again.';
 }
 
-/// Security note card: lock/shield icon plus one line of explanation.
+/// Security guidance card: 24dp rounded icon plus a short explanation.
+/// Used as a 72dp surface-container card, or as a 48dp transparent row in
+/// entry forms.
 class SecurityNote extends StatelessWidget {
-  const SecurityNote(this.text, {super.key, this.icon = Icons.shield});
+  const SecurityNote(
+    this.text, {
+    super.key,
+    this.icon = Symbols.shield_lock_rounded,
+    this.transparent = false,
+  });
 
   final String text;
   final IconData icon;
+  final bool transparent;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final color = scheme.onSurfaceVariant;
     return Container(
-      padding: const EdgeInsets.all(12),
+      constraints: BoxConstraints(minHeight: transparent ? 48 : 72),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(12),
+        color: transparent ? Colors.transparent : scheme.surfaceContainer,
+        borderRadius: transparent ? null : BorderRadius.circular(12),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: scheme.onSurfaceVariant),
-          const SizedBox(width: 10),
+          Icon(icon, size: 24, color: color),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: textTheme.bodySmall?.copyWith(color: color),
             ),
           ),
         ],

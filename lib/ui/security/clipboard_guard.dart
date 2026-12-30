@@ -27,11 +27,13 @@ class ClipboardGuard with WidgetsBindingObserver {
     _timer = Timer(clearAfter, _clear);
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: const Text('Password copied. Clears in 30s.'),
-        action: SnackBarAction(label: 'Dismiss', onPressed: () {}),
-        persist: false,
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Password copied. Clears in 30s.'),
+          action: SnackBarAction(label: 'Dismiss', onPressed: () {}),
+          persist: false,
+        ),
+      );
   }
 
   Future<void> _clear() async {

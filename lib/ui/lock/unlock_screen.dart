@@ -1,10 +1,15 @@
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/exceptions.dart';
 import '../../state/vault_controller.dart';
+import '../widgets/help_dialog.dart';
 import '../widgets/password_field.dart';
 import '../widgets/security_note.dart';
+import '../widgets/vault_icon_button.dart';
+import '../widgets/vault_layout.dart';
+import '../widgets/vault_top_bar.dart';
 
 /// Figma 03: unlock the vault with the master password or biometrics (task 5.5).
 class UnlockScreen extends StatefulWidget {
@@ -43,7 +48,9 @@ class _UnlockScreenState extends State<UnlockScreen> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not unlock the vault. Please try again.');
+        setState(
+          () => _error = 'Could not unlock the vault. Please try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -64,7 +71,9 @@ class _UnlockScreenState extends State<UnlockScreen> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not unlock the vault. Please try again.');
+        setState(
+          () => _error = 'Could not unlock the vault. Please try again.',
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -76,83 +85,115 @@ class _UnlockScreenState extends State<UnlockScreen> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final vault = context.watch<VaultController>();
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-          children: [
-            Row(
-              children: [
-                Icon(Icons.shield, color: scheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  'Vaultkit',
-                  style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const Spacer(),
-                Icon(Icons.lock_outline, color: scheme.onSurfaceVariant),
-              ],
-            ),
-            const SizedBox(height: 48),
-            Text(
-              'Welcome back',
-              style: text.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Unlock your private space.',
-              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
-            ),
-            const SizedBox(height: 28),
-            PasswordField(
-              controller: _password,
-              label: 'Master password',
-              hint: 'Enter your master password',
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _unlock(),
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: text.bodyMedium?.copyWith(color: scheme.error),
+    return VaultScaffold(
+      topBar: VaultTopBar(
+        title: 'Vaultkit',
+        actions: [
+          VaultIconButton(
+            icon: Symbols.help_rounded,
+            tooltip: 'Unlock help',
+            onPressed: () => showVaultHelpDialog(context),
+          ),
+        ],
+      ),
+      body: VaultScrollBody(
+        padding: const EdgeInsets.fromLTRB(16, 56, 16, 16),
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 80,
+              height: 80,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: scheme.primaryContainer,
+                borderRadius: BorderRadius.circular(16),
               ),
-            ],
-            const SizedBox(height: 20),
-            FilledButton(
+              child: Icon(
+                Symbols.lock_rounded,
+                size: 40,
+                color: scheme.primary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text('Welcome back', style: text.titleLarge),
+          const SizedBox(height: 8),
+          Text(
+            'Unlock your private space.',
+            style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 24),
+          PasswordField(
+            controller: _password,
+            label: 'Master password',
+            hint: 'Enter your master password',
+            hintColor: scheme.onSurface,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _unlock(),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(_error!, style: text.bodySmall?.copyWith(color: scheme.error)),
+          ],
+          const SizedBox(height: 24),
+          SizedBox(
+            height: 48,
+            child: FilledButton(
               onPressed: _busy ? null : _unlock,
               child: _busy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: scheme.onPrimary,
+                      ),
                     )
                   : const Text('Unlock'),
             ),
-            if (vault.biometricEnabled) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
+          ),
+          if (vault.biometricEnabled) ...[
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton(
                 onPressed: _busy ? null : _unlockWithBiometrics,
-                icon: const Icon(Icons.fingerprint),
-                label: const Text('Use biometrics'),
+                child: const Text('Use fingerprint'),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Touch the fingerprint sensor or use face unlock.',
-                textAlign: TextAlign.center,
-                style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 48,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Symbols.fingerprint_rounded,
+                    size: 24,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      'Touch the fingerprint sensor',
+                      style: text.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-            const SizedBox(height: 28),
-            const SecurityNote(
-              'For your security, your vault locks when the app goes into the background.',
-              icon: Icons.shield,
             ),
           ],
-        ),
+          const SizedBox(height: 24),
+          const SecurityNote(
+            'For your security, your vault locks when the app goes into the background.',
+          ),
+        ],
       ),
     );
   }

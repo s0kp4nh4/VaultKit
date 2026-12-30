@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../state/settings_controller.dart';
@@ -76,19 +77,19 @@ class _SecurityGuardState extends State<SecurityGuard>
 
   @override
   Widget build(BuildContext context) => Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerDown: (_) => _restartTimer(),
-        child: Stack(
-          children: [
-            widget.child,
-            if (_covered)
-              Positioned.fill(
-                child: ColoredBox(
-                  color: Theme.of(context).colorScheme.surface,
-                  child: const Icon(Icons.shield, size: 72),
-                ),
-              ),
-          ],
-        ),
-      );
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (_) => _restartTimer(),
+    child: Stack(
+      children: [
+        widget.child,
+        if (_covered)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Theme.of(context).colorScheme.surface,
+              child: const Icon(Symbols.shield_lock_rounded, size: 72),
+            ),
+          ),
+      ],
+    ),
+  );
 }

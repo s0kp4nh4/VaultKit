@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -7,14 +8,27 @@ import '../../state/vault_controller.dart';
 import '../add_edit_entry/add_edit_entry_screen.dart';
 import '../security/clipboard_guard.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/entry_card.dart';
 import '../widgets/password_strength.dart';
 import '../widgets/security_note.dart';
+import '../widgets/vault_bottom_nav.dart';
+import '../widgets/vault_icon_button.dart';
+import '../widgets/vault_layout.dart';
+import '../widgets/vault_top_bar.dart';
 
-/// Figma 05: entry detail with reveal/copy, notes, edit and delete (tasks 5.8, 5.12).
+/// Figma 05: entry detail with reveal/copy, notes, edit and delete
+/// (tasks 5.8, 5.12).
 class EntryDetailScreen extends StatefulWidget {
-  const EntryDetailScreen({super.key, required this.entryId});
+  const EntryDetailScreen({
+    super.key,
+    required this.entryId,
+    this.onTabSelected,
+  });
 
   final String entryId;
+
+  /// Called when the shared bottom navigation selects a tab.
+  final ValueChanged<int>? onTabSelected;
 
   @override
   State<EntryDetailScreen> createState() => _EntryDetailScreenState();
@@ -27,15 +41,17 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
   void _snack(BuildContext context, String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+      ..showSnackBar(
+        SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+      );
   }
 
   Future<void> _toggleFavorite(Entry entry) async {
     setState(() => _busy = true);
     try {
-      await context
-          .read<VaultController>()
-          .updateEntry(entry.copyWith(isFavorite: !entry.isFavorite));
+      await context.read<VaultController>().updateEntry(
+        entry.copyWith(isFavorite: !entry.isFavorite),
+      );
     } catch (e) {
       if (mounted) _snack(context, friendlyError(e));
     } finally {
@@ -44,16 +60,22 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
   }
 
   void _edit(Entry entry) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => AddEditEntryScreen(entry: entry),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddEditEntryScreen(
+          entry: entry,
+          onTabSelected: widget.onTabSelected,
+        ),
+      ),
+    );
   }
 
   Future<void> _delete(Entry entry) async {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Delete this entry?',
-      message: '${entry.name} will be permanently removed from your vault. '
+      message:
+          '${entry.name} will be permanently removed from your vault. '
           'This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
@@ -71,21 +93,35 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
     }
   }
 
+  Future<void> _copyUsername(String username) async {
+    await Clipboard.setData(ClipboardData(text: username));
+    if (!mounted) return;
+    _snack(context, 'Username copied.');
+  }
+
   Future<void> _copyWebsite(String website) async {
     await Clipboard.setData(ClipboardData(text: website));
     if (!mounted) return;
     _snack(context, 'Website link copied. Paste it in your browser.');
   }
 
-  Widget _sectionLabel(BuildContext context, String label) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Text(
-          label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
-      );
+  void _handleTab(int index) {
+    final callback = widget.onTabSelected;
+    if (callback != null) {
+      callback(index);
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  static String _displayWebsite(String website) {
+    final value = website.trim();
+    if (value.isEmpty) return '';
+    final uri = Uri.tryParse(value.contains('://') ? value : 'https://$value');
+    final host = uri?.host ?? '';
+    if (host.isEmpty) return value;
+    return host.startsWith('www.') ? host.substring(4) : host;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,200 +129,280 @@ class _EntryDetailScreenState extends State<EntryDetailScreen> {
     final text = Theme.of(context).textTheme;
     final vault = context.watch<VaultController>();
     final entry = vault.findEntry(widget.entryId);
+    final bottomNav = VaultBottomNav(selectedIndex: 0, onSelected: _handleTab);
+
     if (entry == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Entry details')),
-        body: const Center(child: Text('This entry no longer exists.')),
+      return VaultScaffold(
+        topBar: VaultTopBar(
+          title: 'Entry details',
+          onBack: () => Navigator.of(context).maybePop(),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              'This entry no longer exists.',
+              textAlign: TextAlign.center,
+              style: text.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+        ),
+        bottomNav: bottomNav,
       );
     }
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Entry details'),
+
+    // Older entries stored a dedicated website field; newer ones use the
+    // "Website / app name" input, so fall back to a domain-like name.
+    final websiteSource = entry.website.isNotEmpty
+        ? entry.website
+        : (entry.name.contains('.') && !entry.name.contains(' ')
+              ? entry.name
+              : '');
+    final websiteLabel = _displayWebsite(websiteSource);
+    return VaultScaffold(
+      topBar: VaultTopBar(
+        title: 'Entry details',
+        onBack: () => Navigator.of(context).maybePop(),
         actions: [
-          IconButton(
+          VaultIconButton(
+            icon: Symbols.star_rounded,
             tooltip: entry.isFavorite
                 ? 'Remove from favorites'
                 : 'Add to favorites',
-            icon: Icon(entry.isFavorite ? Icons.star : Icons.star_border),
+            color: entry.isFavorite ? scheme.primary : null,
             onPressed: _busy ? null : () => _toggleFavorite(entry),
+          ),
+          VaultIconButton(
+            icon: Symbols.edit_rounded,
+            tooltip: 'Edit entry',
+            onPressed: _busy ? null : () => _edit(entry),
           ),
         ],
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            Row(
+      body: VaultScrollBody(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        children: [
+          SizedBox(
+            height: 64,
+            child: Row(
               children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: scheme.primaryContainer,
-                  foregroundColor: scheme.onPrimaryContainer,
-                  child: Icon(_iconFor(entry.name)),
+                Container(
+                  width: 64,
+                  height: 64,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    EntryCard.iconFor(entry.name),
+                    size: 32,
+                    color: scheme.primary,
+                  ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         entry.name,
-                        style: text.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleLarge,
                       ),
-                      if (entry.website.isNotEmpty)
+                      if (websiteLabel.isNotEmpty)
                         Text(
-                          entry.website,
+                          websiteLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall
-                              ?.copyWith(color: scheme.onSurfaceVariant),
+                          style: text.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                     ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _sectionLabel(context, 'Username'),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(entry.username, style: text.bodyLarge),
-                        ),
-                        IconButton(
-                          tooltip: 'Copy username',
-                          icon: const Icon(Icons.copy),
-                          onPressed: entry.username.isEmpty
-                              ? null
-                              : () => ClipboardGuard.instance
-                                  .copyPassword(context, entry.username),
-                        ),
-                      ],
-                    ),
-                    const Divider(height: 20),
-                    _sectionLabel(context, 'Password'),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _showPassword
-                                ? entry.password
-                                : '•' * entry.password.length,
-                            style: text.bodyLarge?.copyWith(
-                              fontFamily: _showPassword ? 'monospace' : null,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip:
-                              _showPassword ? 'Hide password' : 'Show password',
-                          icon: Icon(_showPassword
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                          onPressed: () => setState(
-                              () => _showPassword = !_showPassword),
-                        ),
-                        IconButton(
-                          tooltip: 'Copy password',
-                          icon: const Icon(Icons.copy),
-                          onPressed: entry.password.isEmpty
-                              ? null
-                              : () => ClipboardGuard.instance
-                                  .copyPassword(context, entry.password),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: StrengthBar(password: entry.password),
-                    ),
-                    if (entry.website.isNotEmpty) ...[
-                      const Divider(height: 24),
-                      _sectionLabel(context, 'Website'),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              entry.website,
-                              style: text.bodyLarge
-                                  ?.copyWith(color: scheme.primary),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Copy website link',
-                            icon: const Icon(Icons.open_in_new),
-                            onPressed: () => _copyWebsite(entry.website),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                  ],
-                ),
+          ),
+          const SizedBox(height: 16),
+          _DetailCard(
+            color: scheme.surfaceContainer,
+            label: 'Username',
+            value: entry.username,
+            trailing: [
+              VaultIconButton(
+                icon: Symbols.content_copy_rounded,
+                tooltip: 'Copy username',
+                onPressed: entry.username.isEmpty
+                    ? null
+                    : () => _copyUsername(entry.username),
               ),
-            ),
-            if (entry.notes.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text('Notes', style: text.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  )),
-              const SizedBox(height: 6),
-              Text(entry.notes, style: text.bodyLarge),
             ],
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _edit(entry),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Edit entry'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: scheme.error,
-                      side: BorderSide(color: scheme.error.withValues(alpha: 0.6)),
-                    ),
-                    onPressed: _busy ? null : () => _delete(entry),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
-                  ),
+          ),
+          const SizedBox(height: 16),
+          _DetailCard(
+            color: scheme.surfaceContainerHigh,
+            label: 'Password',
+            value: _showPassword ? entry.password : '•' * entry.password.length,
+            valueStyle: _showPassword
+                ? text.bodyLarge?.copyWith(
+                    color: scheme.onSurface,
+                    fontFamily: 'monospace',
+                  )
+                : null,
+            trailing: [
+              VaultIconButton(
+                icon: _showPassword
+                    ? Symbols.visibility_rounded
+                    : Symbols.visibility_off_rounded,
+                tooltip: _showPassword ? 'Hide password' : 'Show password',
+                onPressed: () => setState(() => _showPassword = !_showPassword),
+              ),
+              VaultIconButton(
+                icon: Symbols.content_copy_rounded,
+                tooltip: 'Copy password',
+                onPressed: entry.password.isEmpty
+                    ? null
+                    : () => ClipboardGuard.instance.copyPassword(
+                        context,
+                        entry.password,
+                      ),
+              ),
+            ],
+          ),
+          if (websiteSource.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _DetailCard(
+              color: scheme.surfaceContainer,
+              label: 'Website',
+              value: websiteSource,
+              trailing: [
+                VaultIconButton(
+                  icon: Symbols.open_in_new_rounded,
+                  tooltip: 'Copy website link',
+                  onPressed: () => _copyWebsite(websiteSource),
                 ),
               ],
-            ),
-            const SizedBox(height: 20),
-            const SecurityNote(
-              'Saved locally inside your encrypted vault.',
-              icon: Icons.lock_outline,
             ),
           ],
-        ),
+          const SizedBox(height: 16),
+          StrengthBar(password: entry.password),
+          if (entry.notes.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Container(
+              constraints: const BoxConstraints(minHeight: 88),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Notes',
+                    style: text.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    entry.notes,
+                    style: text.bodyLarge?.copyWith(color: scheme.onSurface),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : () => _edit(entry),
+                    child: const Text('Edit entry'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: scheme.error),
+                    onPressed: _busy ? null : () => _delete(entry),
+                    child: const Text('Delete'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
+      bottomNav: bottomNav,
     );
   }
+}
 
-  static IconData _iconFor(String name) {
-    final lower = name.toLowerCase();
-    if (lower.contains('git') || lower.contains('code') || lower.contains('dev')) {
-      return Icons.code;
-    }
-    if (lower.contains('bank') || lower.contains('aba') || lower.contains('pay')) {
-      return Icons.account_balance;
-    }
-    if (lower.contains('mail') || lower.contains('outlook') || lower.contains('gmail')) {
-      return Icons.mail_outline;
-    }
-    return Icons.language;
+/// 72dp field card: label above value, with optional 48dp action buttons.
+class _DetailCard extends StatelessWidget {
+  const _DetailCard({
+    required this.color,
+    required this.label,
+    required this.value,
+    this.trailing = const [],
+    this.valueStyle,
+  });
+
+  final Color color;
+  final String label;
+  final String value;
+  final List<Widget> trailing;
+  final TextStyle? valueStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Container(
+      height: 72,
+      padding: const EdgeInsets.only(left: 16, right: 4),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: text.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      valueStyle ??
+                      text.bodyLarge?.copyWith(color: scheme.onSurface),
+                ),
+              ],
+            ),
+          ),
+          for (final button in trailing) ...[const SizedBox(width: 8), button],
+        ],
+      ),
+    );
   }
 }

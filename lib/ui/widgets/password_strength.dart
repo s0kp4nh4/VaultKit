@@ -11,41 +11,65 @@ class StrengthBar extends StatelessWidget {
   final bool showLabel;
 
   static String labelFor(PasswordStrength strength) => switch (strength) {
-        PasswordStrength.weak => 'Weak password',
-        PasswordStrength.medium => 'Medium password',
-        PasswordStrength.strong => 'Strong password',
-      };
+    PasswordStrength.weak => 'Weak password',
+    PasswordStrength.medium => 'Medium password',
+    PasswordStrength.strong => 'Strong password',
+  };
 
-  static Color colorFor(PasswordStrength strength) => switch (strength) {
-        PasswordStrength.weak => VaultkitColors.weak,
-        PasswordStrength.medium => VaultkitColors.medium,
-        PasswordStrength.strong => VaultkitColors.strong,
-      };
+  static Color colorFor(BuildContext context, PasswordStrength strength) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return switch (strength) {
+      PasswordStrength.weak => dark
+          ? VaultkitColors.weak
+          : VaultkitColors.lightError,
+      PasswordStrength.medium => dark
+          ? VaultkitColors.medium
+          : VaultkitColors.lightWarning,
+      PasswordStrength.strong => dark
+          ? VaultkitColors.strong
+          : VaultkitColors.lightSuccess,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     if (password.isEmpty) return const SizedBox.shrink();
     final strength = checkStrength(password);
-    final color = colorFor(strength);
+    final color = colorFor(context, strength);
     final value = (strength.index + 1) / PasswordStrength.values.length;
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: value,
-            minHeight: 6,
-            color: color,
-            backgroundColor: color.withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(2),
+          child: SizedBox(
+            height: 4,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: scheme.surfaceContainerHigh),
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: value,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         if (showLabel) ...[
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(
             labelFor(strength),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: color),
           ),
         ],
       ],

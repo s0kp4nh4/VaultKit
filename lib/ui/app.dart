@@ -21,7 +21,7 @@ class VaultkitApp extends StatefulWidget {
 
 class _VaultkitAppState extends State<VaultkitApp> {
   final _navigator = GlobalKey<NavigatorState>();
-  ThemeMode _theme = ThemeMode.system;
+  ThemeMode _theme = ThemeMode.dark;
   late final VaultController _vault = context.read<VaultController>();
 
   @override
@@ -45,28 +45,27 @@ class _VaultkitAppState extends State<VaultkitApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Vaultkit',
-        debugShowCheckedModeBanner: false,
-        navigatorKey: _navigator,
-        themeMode: _theme,
-        theme: VaultkitTheme.light(),
-        darkTheme: VaultkitTheme.dark(),
-        builder: (context, child) => SecurityGuard(
-          vault: _vault,
-          settings: context.read<SettingsController>(),
-          child: child!,
+    title: 'Vaultkit',
+    debugShowCheckedModeBanner: false,
+    navigatorKey: _navigator,
+    themeMode: _theme,
+    theme: VaultkitTheme.light(),
+    darkTheme: VaultkitTheme.dark(),
+    builder: (context, child) => SecurityGuard(
+      vault: _vault,
+      settings: context.read<SettingsController>(),
+      child: child!,
+    ),
+    home: Consumer<VaultController>(
+      builder: (_, vault, _) => switch (vault.status) {
+        VaultStatus.loading => const SplashScreen(),
+        VaultStatus.noVault => const CreateVaultScreen(),
+        VaultStatus.locked => const UnlockScreen(),
+        VaultStatus.unlocked => VaultHomeScreen(
+          onDarkTheme: (dark) =>
+              setState(() => _theme = dark ? ThemeMode.dark : ThemeMode.light),
         ),
-        home: Consumer<VaultController>(
-          builder: (_, vault, _) => switch (vault.status) {
-            VaultStatus.loading => const SplashScreen(),
-            VaultStatus.noVault => const CreateVaultScreen(),
-            VaultStatus.locked => const UnlockScreen(),
-            VaultStatus.unlocked => VaultHomeScreen(
-                onDarkTheme: (dark) => setState(
-                  () => _theme = dark ? ThemeMode.dark : ThemeMode.light,
-                ),
-              ),
-          },
-        ),
-      );
+      },
+    ),
+  );
 }

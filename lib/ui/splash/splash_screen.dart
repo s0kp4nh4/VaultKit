@@ -1,4 +1,7 @@
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../widgets/vault_layout.dart';
 
 /// Figma 01: logo with the "private by design" footer, shown while loading.
 class SplashScreen extends StatelessWidget {
@@ -9,50 +12,58 @@ class SplashScreen extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     return Scaffold(
+      backgroundColor: scheme.surface,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
+        child: VaultCentered(
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 80,
+                        height: 80,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Icon(
+                          Symbols.shield_lock_rounded,
+                          size: 40,
+                          color: scheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Vaultkit',
+                        textAlign: TextAlign.center,
+                        style: text.headlineLarge,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.shield,
-                        size: 52,
-                        color: scheme.onPrimaryContainer,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
+                    Icon(Symbols.lock_rounded, size: 20, color: scheme.primary),
+                    const SizedBox(height: 8),
                     Text(
-                      'Vaultkit',
-                      style: text.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                      'PRIVATE BY DESIGN',
+                      style: text.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 32),
-              child: Text(
-                'PRIVATE BY DESIGN',
-                style: text.labelSmall?.copyWith(
-                  letterSpacing: 2.4,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

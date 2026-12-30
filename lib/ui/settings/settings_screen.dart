@@ -1,3 +1,4 @@
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -17,8 +18,9 @@ class SettingsScreen extends StatelessWidget {
   final VoidCallback? onChangePassword, onBackup, onAbout;
   final ValueChanged<bool>? onDarkTheme;
 
-  void _soon(BuildContext context) => ScaffoldMessenger.of(context)
-      .showSnackBar(const SnackBar(content: Text('Coming soon')));
+  void _soon(BuildContext context) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Coming soon')));
 
   Future<void> _pickAutoLock(BuildContext context) async {
     final settings = context.read<SettingsController>();
@@ -30,8 +32,9 @@ class SettingsScreen extends StatelessWidget {
           for (final a in AutoLock.values)
             ListTile(
               title: Text(a.label),
-              trailing:
-                  a == settings.autoLock ? const Icon(Icons.check) : null,
+              trailing: a == settings.autoLock
+                  ? const Icon(Symbols.check_rounded)
+                  : null,
               onTap: () => Navigator.pop(c, a),
             ),
         ],
@@ -47,9 +50,13 @@ class SettingsScreen extends StatelessWidget {
       ok = await context.read<VaultController>().setBiometric(value);
     } catch (_) {}
     if (!ok) {
-      messenger.showSnackBar(const SnackBar(
+      messenger.showSnackBar(
+        const SnackBar(
           content: Text(
-              'Biometric unlock was not changed. Check that a fingerprint or face is set up on this device.')));
+            'Biometric unlock was not changed. Check that a fingerprint or face is set up on this device.',
+          ),
+        ),
+      );
     }
   }
 
@@ -60,14 +67,17 @@ class SettingsScreen extends StatelessWidget {
       builder: (c) => AlertDialog(
         title: const Text('Lock your vault?'),
         content: const Text(
-            "You'll need your master password or biometrics to unlock it again."),
+          "You'll need your master password or biometrics to unlock it again.",
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Lock vault')),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Lock vault'),
+          ),
         ],
       ),
     );
@@ -75,19 +85,22 @@ class SettingsScreen extends StatelessWidget {
   }
 
   Widget _header(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-        child: Text(text, style: Theme.of(context).textTheme.labelLarge),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+    child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+  );
 
-  Widget _tile(IconData icon, String title, String? subtitle,
-          VoidCallback onTap) =>
-      ListTile(
-        leading: Icon(icon),
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
-      );
+  Widget _tile(
+    IconData icon,
+    String title,
+    String? subtitle,
+    VoidCallback onTap,
+  ) => ListTile(
+    leading: Icon(icon),
+    title: Text(title),
+    subtitle: subtitle == null ? null : Text(subtitle),
+    trailing: const Icon(Symbols.chevron_right_rounded),
+    onTap: onTap,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -99,34 +112,50 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         children: [
           _header(context, 'SECURITY'),
-          _tile(Icons.timer, 'Auto-lock', settings.autoLock.label,
-              () => _pickAutoLock(context)),
+          _tile(
+            Symbols.timer_rounded,
+            'Auto-lock',
+            settings.autoLock.label,
+            () => _pickAutoLock(context),
+          ),
           SwitchListTile(
-            secondary: const Icon(Icons.fingerprint),
+            secondary: const Icon(Symbols.fingerprint_rounded),
             title: const Text('Biometric unlock'),
             subtitle: const Text('Use your device biometrics'),
             value: vault.biometricEnabled,
             onChanged: (v) => _toggleBiometric(context, v),
           ),
-          _tile(Icons.key, 'Change master password', null,
-              onChangePassword ?? () => _soon(context)),
+          _tile(
+            Symbols.key_rounded,
+            'Change master password',
+            null,
+            onChangePassword ?? () => _soon(context),
+          ),
           _header(context, 'VAULT & PREFERENCES'),
-          _tile(Icons.backup, 'Backup / export vault',
-              'Export an encrypted backup', onBackup ?? () => _soon(context)),
+          _tile(
+            Symbols.backup_rounded,
+            'Backup / export vault',
+            'Export an encrypted backup',
+            onBackup ?? () => _soon(context),
+          ),
           SwitchListTile(
-            secondary: const Icon(Icons.dark_mode),
+            secondary: const Icon(Symbols.dark_mode_rounded),
             title: const Text('Dark theme'),
             subtitle: const Text('Use dark appearance'),
             value: dark,
             onChanged: (v) =>
                 onDarkTheme == null ? _soon(context) : onDarkTheme!(v),
           ),
-          _tile(Icons.info, 'About Vaultkit', 'Version 1.0.0',
-              onAbout ?? () => _soon(context)),
+          _tile(
+            Symbols.info_rounded,
+            'About Vaultkit',
+            'Version 1.0.0',
+            onAbout ?? () => _soon(context),
+          ),
           Padding(
             padding: const EdgeInsets.all(16),
             child: OutlinedButton.icon(
-              icon: const Icon(Icons.lock),
+              icon: const Icon(Symbols.lock_rounded),
               label: const Text('Lock vault'),
               onPressed: () => _confirmLock(context),
             ),
