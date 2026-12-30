@@ -37,12 +37,12 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
       [_upper, _lower, _digits, _symbols].where((on) => on).length;
 
   String _make() => _generator.generate(
-        length: _length,
-        uppercase: _upper,
-        lowercase: _lower,
-        digits: _digits,
-        symbols: _symbols,
-      );
+    length: _length,
+    uppercase: _upper,
+    lowercase: _lower,
+    digits: _digits,
+    symbols: _symbols,
+  );
 
   void _apply(VoidCallback change) {
     setState(() {
@@ -60,10 +60,14 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final colors =
+        Theme.of(context).extension<VaultkitColors>() ?? VaultkitColors.dark;
     final hasTypes = _selectedCount > 0;
-    final strength = hasTypes ? checkStrength(_password) : PasswordStrength.weak;
+    final strength = hasTypes
+        ? checkStrength(_password)
+        : PasswordStrength.weak;
     final strengthColor = hasTypes
-        ? _strengthColor(strength)
+        ? _strengthColor(strength, colors)
         : scheme.error;
     return Padding(
       padding: EdgeInsets.only(
@@ -83,8 +87,9 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
                   Expanded(
                     child: Text(
                       'Password generator',
-                      style: text.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: text.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -216,14 +221,17 @@ class _PasswordGeneratorSheetState extends State<PasswordGeneratorSheet> {
   }
 
   static String _strengthLabel(PasswordStrength strength) => switch (strength) {
-        PasswordStrength.weak => 'Weak',
-        PasswordStrength.medium => 'Medium',
-        PasswordStrength.strong => 'Strong',
-      };
+    PasswordStrength.weak => 'Weak',
+    PasswordStrength.medium => 'Medium',
+    PasswordStrength.strong => 'Strong',
+  };
 
-  static Color _strengthColor(PasswordStrength strength) => switch (strength) {
-        PasswordStrength.weak => VaultkitColors.weak,
-        PasswordStrength.medium => VaultkitColors.medium,
-        PasswordStrength.strong => VaultkitColors.strong,
-      };
+  static Color _strengthColor(
+    PasswordStrength strength,
+    VaultkitColors colors,
+  ) => switch (strength) {
+    PasswordStrength.weak => colors.weak,
+    PasswordStrength.medium => colors.medium,
+    PasswordStrength.strong => colors.strong,
+  };
 }

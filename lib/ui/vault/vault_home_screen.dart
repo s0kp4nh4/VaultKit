@@ -25,9 +25,8 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
   int _tab = 0;
 
   void _addEntry() {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => const AddEditEntryScreen(),
-    ));
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const AddEditEntryScreen()));
   }
 
   @override
@@ -89,9 +88,9 @@ class _VaultTabState extends State<_VaultTab> {
   }
 
   void _openEntry(Entry entry) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => EntryDetailScreen(entryId: entry.id),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => EntryDetailScreen(entryId: entry.id)),
+    );
   }
 
   @override
@@ -114,8 +113,11 @@ class _VaultTabState extends State<_VaultTab> {
                 color: scheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.lock_outline,
-                  size: 42, color: scheme.onPrimaryContainer),
+              child: Icon(
+                Icons.lock_outline,
+                size: 42,
+                color: scheme.onPrimaryContainer,
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -228,8 +230,9 @@ class _VaultTabState extends State<_VaultTab> {
                           ? 'No favorite entries yet. Tap the star on an entry to add one.'
                           : 'No entries match your search.',
                       textAlign: TextAlign.center,
-                      style: text.bodyMedium
-                          ?.copyWith(color: scheme.onSurfaceVariant),
+                      style: text.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 )
@@ -239,10 +242,14 @@ class _VaultTabState extends State<_VaultTab> {
                   itemBuilder: (context, index) {
                     final entry = entries[index];
                     return EntryCard(
-                      entry: entry,
+                      title: entry.name,
+                      subtitle: entry.username,
+                      icon: EntryCard.iconFor(entry.name),
                       onTap: () => _openEntry(entry),
-                      onCopy: () => ClipboardGuard.instance
-                          .copyPassword(context, entry.password),
+                      onCopy: () => ClipboardGuard.instance.copyPassword(
+                        context,
+                        entry.password,
+                      ),
                     );
                   },
                 ),

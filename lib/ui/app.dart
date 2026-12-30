@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../state/settings_controller.dart';
+import '../state/theme_controller.dart';
 import '../state/vault_controller.dart';
 import 'lock/create_vault_screen.dart';
 import 'lock/unlock_screen.dart';
@@ -21,7 +22,6 @@ class VaultkitApp extends StatefulWidget {
 
 class _VaultkitAppState extends State<VaultkitApp> {
   final _navigator = GlobalKey<NavigatorState>();
-  ThemeMode _theme = ThemeMode.system;
   late final VaultController _vault = context.read<VaultController>();
 
   @override
@@ -44,29 +44,30 @@ class _VaultkitAppState extends State<VaultkitApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Vaultkit',
-        debugShowCheckedModeBanner: false,
-        navigatorKey: _navigator,
-        themeMode: _theme,
-        theme: VaultkitTheme.light(),
-        darkTheme: VaultkitTheme.dark(),
-        builder: (context, child) => SecurityGuard(
-          vault: _vault,
-          settings: context.read<SettingsController>(),
-          child: child!,
-        ),
-        home: Consumer<VaultController>(
-          builder: (_, vault, _) => switch (vault.status) {
-            VaultStatus.loading => const SplashScreen(),
-            VaultStatus.noVault => const CreateVaultScreen(),
-            VaultStatus.locked => const UnlockScreen(),
-            VaultStatus.unlocked => VaultHomeScreen(
-                onDarkTheme: (dark) => setState(
-                  () => _theme = dark ? ThemeMode.dark : ThemeMode.light,
-                ),
-              ),
-          },
-        ),
-      );
+  Widget build(BuildContext context) {
+    final themeController = context.watch<ThemeController>();
+    return MaterialApp(
+      title: 'Vaultkit',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: _navigator,
+      themeMode: themeController.mode,
+      theme: VaultkitTheme.light(),
+      darkTheme: VaultkitTheme.dark(),
+      builder: (context, child) => SecurityGuard(
+        vault: _vault,
+        settings: context.read<SettingsController>(),
+        child: child!,
+      ),
+      home: Consumer<VaultController>(
+        builder: (_, vault, _) => switch (vault.status) {
+          VaultStatus.loading => const SplashScreen(),
+          VaultStatus.noVault => const CreateVaultScreen(),
+          VaultStatus.locked => const UnlockScreen(),
+          VaultStatus.unlocked => VaultHomeScreen(
+            onDarkTheme: themeController.setDark,
+          ),
+        },
+      ),
+    );
+  }
 }

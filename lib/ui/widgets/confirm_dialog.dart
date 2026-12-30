@@ -5,10 +5,12 @@ Future<bool> showConfirmDialog(
   BuildContext context, {
   required String title,
   required String message,
-  required String confirmLabel,
+  String confirmLabel = 'Confirm',
   bool destructive = false,
+  bool isDanger = false,
 }) async {
   final scheme = Theme.of(context).colorScheme;
+  final danger = destructive || isDanger;
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -20,7 +22,7 @@ Future<bool> showConfirmDialog(
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: destructive
+          style: danger
               ? FilledButton.styleFrom(
                   backgroundColor: scheme.error,
                   foregroundColor: scheme.onError,

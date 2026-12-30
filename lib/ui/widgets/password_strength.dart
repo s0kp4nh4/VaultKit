@@ -11,22 +11,27 @@ class StrengthBar extends StatelessWidget {
   final bool showLabel;
 
   static String labelFor(PasswordStrength strength) => switch (strength) {
-        PasswordStrength.weak => 'Weak password',
-        PasswordStrength.medium => 'Medium password',
-        PasswordStrength.strong => 'Strong password',
-      };
+    PasswordStrength.weak => 'Weak password',
+    PasswordStrength.medium => 'Medium password',
+    PasswordStrength.strong => 'Strong password',
+  };
 
-  static Color colorFor(PasswordStrength strength) => switch (strength) {
-        PasswordStrength.weak => VaultkitColors.weak,
-        PasswordStrength.medium => VaultkitColors.medium,
-        PasswordStrength.strong => VaultkitColors.strong,
-      };
+  static Color colorFor(PasswordStrength strength, [VaultkitColors? palette]) {
+    final colors = palette ?? VaultkitColors.dark;
+    return switch (strength) {
+      PasswordStrength.weak => colors.weak,
+      PasswordStrength.medium => colors.medium,
+      PasswordStrength.strong => colors.strong,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     if (password.isEmpty) return const SizedBox.shrink();
     final strength = checkStrength(password);
-    final color = colorFor(strength);
+    final colors =
+        Theme.of(context).extension<VaultkitColors>() ?? VaultkitColors.dark;
+    final color = colorFor(strength, colors);
     final value = (strength.index + 1) / PasswordStrength.values.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,7 +50,8 @@ class StrengthBar extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             labelFor(strength),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: color),
           ),
         ],
       ],

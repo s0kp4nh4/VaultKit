@@ -11,6 +11,7 @@ import 'core/secure_store.dart';
 import 'core/vault_repository.dart';
 import 'state/biometric_service.dart';
 import 'state/settings_controller.dart';
+import 'state/theme_controller.dart';
 import 'state/vault_controller.dart';
 import 'ui/app.dart';
 
@@ -31,11 +32,14 @@ Future<void> main() async {
   final settings = SettingsController(store);
   unawaited(vault.init());
   unawaited(settings.load());
-  runApp(MultiProvider(
-    providers: [
-      ChangeNotifierProvider.value(value: vault),
-      ChangeNotifierProvider.value(value: settings),
-    ],
-    child: const VaultkitApp(),
-  ));
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: vault),
+        ChangeNotifierProvider.value(value: settings),
+        ChangeNotifierProvider(create: (_) => ThemeController()),
+      ],
+      child: const VaultkitApp(),
+    ),
+  );
 }
