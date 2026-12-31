@@ -1,0 +1,173 @@
+VAULTKIT: TASK PLAN FOLLOWING THE FIGMA DESIGN
+Flutter app for iOS and Android | Team of 3 | Based on the Figma file as of 11 December 2026
+ 
+==========================================================================================
+Phase 5: Vault screens (Weeks 4-5), one task per Figma screen, dark and light together
+==========================================================================================
+ 
+5.1   VaultController (ChangeNotifier): create vault, unlock, lock, entry CRUD, search,
+      filter (needs 4.11)
+      Owner: B | Week: 4 | Status: Completed
+ 
+5.2   Store the salt and wrapped key data with flutter_secure_storage
+      Owner: B | Week: 4 | Status: Completed
+ 
+5.3   Splash screen with logo and "private by design" footer
+      Owner: C | Week: 4 | Status: Not Started
+      Figma frame: 01 · Splash
+ 
+5.4   Create vault: master and confirm password, strength meter, warning box, Create vault
+      button
+      Owner: C | Week: 4 | Status: Not Started
+      Figma frame: 02 · Create vault
+ 
+5.5   Unlock: password field, Unlock button, biometric button and hint, security note
+      Owner: C | Week: 4 | Status: Not Started
+      Figma frame: 03 · Unlock
+ 
+5.6   Vault list: entry count heading, search, filter chips, entry cards with copy button,
+      add button, security note
+      Owner: C | Week: 4 | Status: Not Started
+      Figma frame: 04 · Vault list
+ 
+5.7   Empty vault state with the "Add your first entry" button
+      Owner: C | Week: 4 | Status: Not Started
+      Figma frame: 04b · Empty vault
+ 
+5.8   Entry detail: username, password, website rows, copy, show / hide, open website,
+      strength, notes, Edit and Delete
+      Owner: C | Week: 5 | Status: Not Started
+      Figma frame: 05 · Entry detail
+ 
+5.9   Copy confirmation snackbar and clipboard auto-clear after 30 seconds
+      Owner: B | Week: 5 | Status: Not Started
+      Figma frame: 05 · Entry detail
+ 
+5.10  Add entry and Edit entry (one shared form): name, username, password, Generate
+      password, notes, Save
+      Owner: B | Week: 5 | Status: Not Started
+      Figma frame: 06 · Add entry, 06b · Edit entry
+ 
+5.11  Password generator bottom sheet, connected to PasswordGenerator (needs 2.1, 4.10)
+      Owner: C | Week: 5 | Status: Not Started
+      Figma frame: 07 · Password generator
+ 
+5.12  Confirm delete dialog
+      Owner: C | Week: 5 | Status: Not Started
+      Figma frame: 11 · Confirm delete
+ 
+5.13  Connect all vault screens to VaultController; show clear error messages
+      Owner: B, C | Week: 5 | Status: Not Started
+      Figma frame: 02, 03, 06
+ 
+==========================================================================================
+Phase 6: Files feature (Week 6)
+==========================================================================================
+ 
+6.1   FileController: pick files or folder, encrypt, decrypt, report progress, cancel
+      (needs 4.5, 4.6)
+      Owner: A | Week: 6 | Status: Not Started
+ 
+6.2   Move heavy work (PBKDF2 and file encryption) into background isolates so the screen
+      never freezes
+      Owner: A | Week: 6 | Status: Not Started
+ 
+6.3   Files screen: picker area, Choose file and Choose folder, selected file chip,
+      Encrypt / Decrypt toggle, password field, action button
+      Owner: A | Week: 6 | Status: Not Started
+      Figma frame: 08 · Files
+ 
+6.4   Encrypting screen: progress bar, percentage, file details, Cancel button
+      Owner: A | Week: 6 | Status: Not Started
+      Figma frame: 09 · Encrypting
+ 
+6.5   Success screen (encrypt and decrypt versions)
+      Owner: A | Week: 6 | Status: Not Started
+      Figma frame: 09b · Success
+ 
+6.6   Wrong password screen with retry field and Try again button
+      Owner: A | Week: 6 | Status: Not Started
+      Figma frame: 09c · Wrong password
+ 
+6.7   File modified screen (tamper detected, no output written)
+      Owner: A | Week: 6 | Status: Not Started
+      Figma frame: 09d · File modified
+ 
+6.8   Folder and multi-file support (zip with the archive package)
+      Owner: A | Week: 6 | Status: Not Started
+      Figma frame: 08 · Files
+ 
+6.9   Test with a large video and other file types (image, audio, PDF); decrypted files
+      must match the originals
+      Owner: A, B | Week: 6 | Status: Not Started
+ 
+==========================================================================================
+Phase 7: Settings and security (Week 7)
+==========================================================================================
+ 
+7.1   Settings screen: auto-lock, biometric toggle, change master password, backup, theme
+      switch, About, Lock vault
+      Owner: B | Week: 7 | Status: Not Started
+      Figma frame: 10 · Settings
+ 
+7.2   Auto-lock: timer picker, and lock when the app goes to the background
+      Owner: B | Week: 7 | Status: Not Started
+      Figma frame: 10 · Settings
+ 
+7.3   Biometric unlock with local_auth (Unlock button and Settings toggle)
+      Owner: B | Week: 7 | Status: Not Started
+      Figma frame: 03, 10
+ 
+7.4   Change master password: screen (C) and logic that re-wraps the file keys (A)
+      Owner: A, C | Week: 7 | Status: Not Started
+      Figma frame: new frame
+ 
+7.5   Backup, export, and import: screens (C) and logic (A)
+      Owner: A, C | Week: 7 | Status: Not Started
+      Figma frame: new frames
+ 
+7.6   Dark / light theme switch connected to the theme
+      Owner: C | Week: 7 | Status: Not Started
+      Figma frame: 10 · Settings
+ 
+7.7   Lock vault button and its confirmation dialog
+      Owner: B | Week: 7 | Status: Not Started
+      Figma frame: 11b · Lock vault
+ 
+7.8   Screenshot protection (Android) and hiding content in the app switcher (iOS)
+      Owner: B | Week: 7 | Status: Not Started
+ 
+==========================================================================================
+Phase 8: Testing and delivery (Weeks 8-9)
+==========================================================================================
+ 
+8.1   Compare every screen with Figma, in dark and light themes (spacing, colors, text)
+      Owner: C | Week: 8 | Status: Not Started
+      Figma frame: All frames
+ 
+8.2   Test every feature end to end on a real Android phone
+      Owner: All | Week: 8 | Status: Not Started
+ 
+8.3   iOS: build and test on a Mac, or verify the build with a cloud build service (owner
+      depends on Mac access)
+      Owner: TBD | Week: 8 | Status: Not Started
+ 
+8.4   Security review: passwords never logged, keys cleared after use, no secrets in the
+      repo, tamper tests pass, and the 20-item app security checklist
+      Owner: All | Week: 8 | Status: Not Started
+ 
+8.5   Fix bugs, run flutter analyze and dart format, clean up the code
+      Owner: All | Week: 8 | Status: Not Started
+ 
+8.6   Build the release APK (and the iOS build if possible)
+      Owner: A | Week: 9 | Status: Not Started
+ 
+8.7   Final documentation: updated UML, user guide, and project report
+      Owner: B | Week: 9 | Status: Not Started
+ 
+8.8   Final presentation slides and demo script or screen recording
+      Owner: C | Week: 9 | Status: Not Started
+ 
+8.9   Rehearse the presentation together
+      Owner: All | Week: 9 | Status: Not Started
+ 
